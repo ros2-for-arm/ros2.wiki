@@ -19,53 +19,54 @@ vcs-import src < ros2-for-arm.repos
 ```
 sudo apt install g++-aarch64-linux-gnu gcc-aarch64-linux-gnu
 
-#if you are not using the above toolchain 
+# If you are not using a custom toolchain 
 export PATH="<path to toolchain>/bin:$PATH"
-
 export CROSS_COMPILE=aarch64-linux-gnu-
 ```
 
 ## Remove Python support and ignore optional packages
-No target filesystem with Python libraries is provided here, so Python is not supported (only C++). But if you have a copy of your target rootfs, you can set the CMAKE_SYSROOT variable to it and you would be able to use Python.
+No target filesystem with Python libraries is provided here, so Python is not supported (only C++). But if you have a copy of your target rootfs, you can set the `CMAKE_SYSROOT` variable to it and you would be able to use Python.
 
 A few packages must be modified to allow the compilation of ROS2:
 
-```
-sed -e '/py/ s/^#*/#/' -i src/ros2/rosidl_typesupport/rosidl_default_generators/CMakeLists.txt
-sed -i -r 's/<build(.+?py.+?)/<\!\-\-build\1\-\->/' src/ros2/rosidl_typesupport/rosidl_default_generators/package.xml
+```bash
+sed -i -r \
+  's/<build(.+?py.+?)/<\!\-\-build\1\-\->/' \
+  src/ros2/rosidl_defaults/rosidl_default_generators/package.xml
+
 touch \
-  src/ros/resource_retriever/AMENT_IGNORE \
-  src/ros2/demos/AMENT_IGNORE \
-  src/ros2/examples/rclpy/AMENT_IGNORE \
-  src/ros2/geometry2/AMENT_IGNORE \
-  src/ros2/kdl_parser/AMENT_IGNORE \
-  src/ros2/orocos_kinematics_dynamics/AMENT_IGNORE \
-  src/ros2/rclpy/AMENT_IGNORE \
-  src/ros2/rcl_interfaces/test_msgs/AMENT_IGNORE \
-  src/ros2/rmw_connext/AMENT_IGNORE \
-  src/ros2/rmw_opensplice/AMENT_IGNORE \
-  src/ros2/robot_state_publisher/AMENT_IGNORE \
-  src/ros2/ros1_bridge/AMENT_IGNORE \
-  src/ros2/rosidl/rosidl_generator_py/AMENT_IGNORE \
-  src/ros2/rviz/AMENT_IGNORE \
-  src/ros2/system_tests/AMENT_IGNORE \
-  src/ros2/urdf/AMENT_IGNORE \
-  src/ros2/urdfdom/AMENT_IGNORE \
-  src/ros2/urdfdom_headers/AMENT_IGNORE
+  src/ros/resource_retriever/COLCON_IGNORE \
+  src/ros2/demos/COLCON_IGNORE \
+  src/ros2/examples/rclpy/COLCON_IGNORE \
+  src/ros2/geometry2/COLCON_IGNORE \
+  src/ros2/kdl_parser/COLCON_IGNORE \
+  src/ros2/orocos_kinematics_dynamics/COLCON_IGNORE \
+  src/ros2/rclpy/COLCON_IGNORE \
+  src/ros2/rcl_interfaces/test_msgs/COLCON_IGNORE \
+  src/ros2/rmw_connext/COLCON_IGNORE \
+  src/ros2/rmw_opensplice/COLCON_IGNORE \
+  src/ros2/robot_state_publisher/COLCON_IGNORE \
+  src/ros2/ros1_bridge/COLCON_IGNORE \
+  src/ros2/rosidl_python/COLCON_IGNORE \
+  src/ros2/rviz/COLCON_IGNORE \
+  src/ros2/system_tests/COLCON_IGNORE \
+  src/ros2/urdf/COLCON_IGNORE \
+  src/ros2/urdfdom/COLCON_IGNORE \
+  src/ros2/rcl/rcl/test/COLCON_IGNORE \
+  src/ros2/examples/rclpy/COLCON_IGNORE \
+  src/ros-perception/laser_geometry/COLCON_IGNORE
 ```
 This lines:
-- remove Python generator from `rosidl_default_generators`
-	- `src/ros2/rosidl_typesupport/rosidl_default_generators/CMakeLists.txt`: comment `ament_export_dependencies(rosidl_generator_py)` (line 11) with a `#`
-	- `src/ros2/rosidl_typesupport/rosidl_default_generators/package.xml`: comment `<buildtool_export_depend>rosidl_generator_py</buildtool_export_depend>`(line 16) with `<!-- ... -->`
+	- `src/ros2/rosidl_typesupport/rosidl_default_generators/package.xml`: comment `<buildtool_export_depend>rosidl_generator_py</buildtool_export_depend>` with `<!-- ... -->`
 - ignore examples/rclpy
-	- `src/ros2/examples/rclpy` : add an empty file called `AMENT_IGNORE`
+	- `src/ros2/examples/rclpy` : add an empty file called `COLCON_IGNORE`
 - ignore `test_msgs` (this one use the path to the python libraries during the install step and in this case try to install under `/test_msgs` because of the missing path !)
-	- `src/ros2/rcl_interfaces/test_msgs` : add an empty file called `AMENT_IGNORE`
+	- `src/ros2/rcl_interfaces/test_msgs` : add an empty file called `COLCON_IGNORE`
 - ignore others repos (see list above)
 
 ## Trigger a build
-```
-src/ament/ament_tools/scripts/ament.py build --force-cmake-configure --cmake-args -DCMAKE_TOOLCHAIN_FILE=`pwd`/aarch64_toolchainfile.cmake -DTHIRDPARTY=ON
+```bash
+colcon build --symlink-install --cmake-force-configure --cmake-args -DCMAKE_TOOLCHAIN_FILE=`pwd`/aarch64_toolchainfile.cmake -DTHIRDPARTY=ON
 ```
 
 ## Installation
